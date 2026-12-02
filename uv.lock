@@ -859,7 +859,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "mcp", specifier = ">=2.0" },
-    { name = "ufdr-parser", editable = "../ufdr_parser" },
+    { name = "ufdr-parser", git = "https://github.com/silviotassini/ufdr_parser.git" },
 ]
 
 [package.metadata.requires-dev]
@@ -871,15 +871,7 @@ dev = [
 [[package]]
 name = "ufdr-parser"
 version = "0.1.0"
-source = { editable = "../ufdr_parser" }
-
-[package.metadata]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "pytest", specifier = ">=8.0" },
-    { name = "ruff", specifier = ">=0.6" },
-]
+source = { git = "https://github.com/silviotassini/ufdr_parser.git#f56d6f3ed530430c1f3cc4786baaa51f8544e783" }
 
 [[package]]
 name = "uvicorn"

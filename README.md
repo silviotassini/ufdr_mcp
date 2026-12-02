@@ -33,29 +33,52 @@ Você:   mostre as mensagens apagadas que falam de "pix" em julho de 2025
 
 Requisitos: Python 3.11+ e [`uv`](https://github.com/astral-sh/uv).
 
-A leitura do UFDR fica no pacote [`ufdr_parser`](https://github.com/silviotassini/ufdr_parser),
-compartilhado com outros projetos. Ele é instalado a partir da pasta vizinha `../ufdr_parser`
-(veja `[tool.uv.sources]` no `pyproject.toml`), então clone os dois lado a lado:
+Instale o `uv`, se ainda não tiver:
 
 ```bash
-git clone https://github.com/silviotassini/ufdr_parser.git
-git clone https://github.com/silviotassini/ufdr_mcp.git
-cd ufdr_mcp
-uv sync
+winget install astral-sh.uv                          # Windows
+curl -LsSf https://astral.sh/uv/install.sh | sh      # Linux, macOS, WSL
+```
+
+### Para usar (recomendado)
+
+Um único comando, sem clonar nada. O `uv` baixa o servidor e o pacote
+[`ufdr_parser`](https://github.com/silviotassini/ufdr_parser), que faz a leitura do UFDR, direto do GitHub:
+
+```bash
+uv tool install git+https://github.com/silviotassini/ufdr_mcp.git
+uv tool update-shell        # só na 1ª vez, se o comando ufdr-mcp não for encontrado (reabra o terminal)
 ```
 
 Teste rápido:
 
 ```bash
-uv run ufdr-mcp --index /caminho/arquivo.ufdr      # indexa e imprime o resumo do caso
+ufdr-mcp --index /caminho/arquivo.ufdr      # indexa e imprime o resumo do caso
 ```
+
+Para atualizar: `uv tool upgrade ufdr-mcp`. Para remover: `uv tool uninstall ufdr-mcp`.
+
+### Para desenvolver
+
+```bash
+git clone https://github.com/silviotassini/ufdr_mcp.git
+cd ufdr_mcp
+uv sync
+uv run ufdr-mcp --index /caminho/arquivo.ufdr
+```
+
+O `ufdr_parser` vem do GitHub (veja `[tool.uv.sources]` no `pyproject.toml`). Para alterar o parser
+junto, clone-o ao lado e instale-o editável com `uv pip install -e ../ufdr_parser`; depois use
+`uv run --no-sync ...`, porque um `uv sync` volta a instalar a versão do GitHub. Depois de publicar
+mudanças no parser, atualize a versão travada com `uv lock --upgrade-package ufdr-parser`.
 
 ---
 
 ## 2. Uso
 
 ```bash
-uv run ufdr-mcp
+ufdr-mcp                 # instalado com uv tool install
+uv run ufdr-mcp          # a partir do clone (desenvolvimento)
 ```
 
 O servidor conversa por stdio; quem o inicia normalmente é o cliente MCP (seção 4). Ele não recebe
@@ -100,8 +123,8 @@ As consultas seguintes são imediatas, e o índice é refeito sozinho se o `.ufd
 Para não esperar na primeira pergunta, gere o índice antes:
 
 ```bash
-uv run ufdr-mcp --index /caminho/arquivo.ufdr            # imprime o resumo
-uv run ufdr-mcp --index /caminho/arquivo.ufdr --rebuild  # força recriar
+ufdr-mcp --index /caminho/arquivo.ufdr            # imprime o resumo
+ufdr-mcp --index /caminho/arquivo.ufdr --rebuild  # força recriar
 ```
 
 > **Atenção:** o índice contém o conteúdo do relatório (mensagens, contatos...) em texto puro. Guarde
@@ -151,16 +174,15 @@ Exemplos de perguntas:
 A configuração só diz **como iniciar o servidor**; nenhuma pasta de caso entra nela. O caso é
 informado depois, na conversa (*"abra o caso D:\casos\2025-001"*).
 
-Nos exemplos, troque `/caminho/ufdr_mcp` pela pasta do projeto. No Windows, use barras normais
-(`D:/workspace/ufdr_mcp`) ou barras invertidas duplicadas em JSON/YAML (`D:\\workspace\\ufdr_mcp`).
+Os exemplos usam o comando `ufdr-mcp` instalado com `uv tool install` (seção 1). Se o cliente não o
+encontrar no `PATH`, use o caminho completo, que `uv tool dir --bin` mostra (Windows:
+`C:/Users/<você>/.local/bin/ufdr-mcp.exe`; Linux/WSL: `~/.local/bin/ufdr-mcp`). A partir de um clone,
+troque o comando por `uv run --directory /caminho/ufdr_mcp ufdr-mcp`.
 
 ### Claude Code
 
 ```bash
-claude mcp add ufdr -s user -- uv run --directory /caminho/ufdr_mcp ufdr-mcp
-
-# Windows (PowerShell ou cmd)
-claude mcp add ufdr -s user -- uv run --directory D:/workspace/ufdr_mcp ufdr-mcp
+claude mcp add ufdr -s user -- ufdr-mcp
 ```
 
 `-s user` deixa o servidor disponível em todos os projetos; use `-s project` para gravá-lo no
@@ -180,44 +202,35 @@ macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`) ou no 
 {
   "mcpServers": {
     "ufdr": {
-      "command": "uv",
-      "args": ["run", "--directory", "/caminho/ufdr_mcp", "ufdr-mcp"]
+      "command": "ufdr-mcp"
     }
   }
 }
 ```
 
-O mesmo bloco está em [`mcp_config.json`](mcp_config.json). Se o `uv` não estiver no `PATH` do
-aplicativo, use o caminho completo em `"command"`.
+O mesmo bloco está em [`mcp_config.json`](mcp_config.json). Aplicativos gráficos costumam não herdar o
+`PATH` do terminal: se o servidor não conectar, use o caminho completo em `"command"`
+(em JSON, com barras normais ou `\\` duplicadas).
 
 ### Hermes Agent
 
 Na seção `mcp_servers` do `config.yaml` do Hermes:
 
 - Windows (instalação nativa): `%LOCALAPPDATA%\hermes\config.yaml`
-- Linux/macOS/WSL: `~/.hermes/config.yaml` (no WSL, os discos do Windows ficam em `/mnt/<letra>`)
+- Linux/macOS/WSL: `~/.hermes/config.yaml`
 
 ```yaml
 mcp_servers:
   ufdr:
-    command: "uv"
-    args: ["run", "--directory", "/caminho/ufdr_mcp", "ufdr-mcp"]
+    command: ufdr-mcp
     timeout: 600          # a 1ª indexação de um UFDR grande leva minutos
     connect_timeout: 120
 ```
 
-No Windows nativo, por exemplo:
-
-```yaml
-mcp_servers:
-  ufdr:
-    command: uv
-    args: ["run", "--directory", "D:/workspace/ufdr_mcp", "ufdr-mcp"]
-    timeout: 600
-    connect_timeout: 120
-```
-
-O caminho em `--directory` tem de ser exatamente o da pasta do projeto (`ufdr_mcp`, com sublinhado).
+Se o Hermes não achar o comando, use o caminho completo, por exemplo
+`command: "C:/Users/<você>/.local/bin/ufdr-mcp.exe"` ou `command: /home/<você>/.local/bin/ufdr-mcp`.
+Com o Hermes no WSL, instale o `uv` e o `ufdr-mcp` **dentro do WSL**; caminhos do Windows ditos na
+conversa (`D:\casos\...`) são convertidos para `/mnt/d/...`.
 Reinicie o Hermes e peça *"abra o caso D:\casos\2025-001"*. As ferramentas aparecem como `mcp_ufdr_ufdr_*`.
 
 > Se o agente também tiver o MCP do IPED, ele pode confundir os servidores em pedidos como

@@ -15,7 +15,7 @@ ufdr-mcp = "ufdr_mcp.server:main"
 packages = ["ufdr_mcp"]
 
 [tool.uv.sources]
-ufdr-parser = { path = "../ufdr_parser", editable = true }
+ufdr-parser = { git = "https://github.com/silviotassini/ufdr_parser.git" }
 
 [build-system]
 requires = ["hatchling"]
